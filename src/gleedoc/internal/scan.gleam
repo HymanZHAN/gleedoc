@@ -20,12 +20,14 @@ pub fn public_names(
     })
 
   let pub_types =
-    list.filter_map(module.custom_types, fn(d) {
+    module.custom_types
+    |> list.filter_map(fn(d) {
       if_public(d.definition.publicity, d.definition.name)
     })
 
   let pub_constants =
-    list.filter_map(module.constants, fn(d) {
+    module.constants
+    |> list.filter_map(fn(d) {
       if_public(d.definition.publicity, d.definition.name)
     })
 
@@ -50,9 +52,9 @@ pub fn module_imports(
       let unqualified =
         list.flatten([
           imp.unqualified_types
-            |> list.map(fn(u) { format_unqualified(u, True) }),
+            |> list.map(format_unqualified_type),
           imp.unqualified_values
-            |> list.map(fn(u) { format_unqualified(u, False) }),
+            |> list.map(format_unqualified),
         ])
       case unqualified {
         [] -> base
@@ -110,10 +112,10 @@ fn construct_import(imp: glance.Import, refs: Refs) -> String {
     list.flatten([
       imp.unqualified_types
         |> list.filter(is_unqualified_used(_, refs))
-        |> list.map(format_unqualified(_, True)),
+        |> list.map(format_unqualified_type),
       imp.unqualified_values
         |> list.filter(is_unqualified_used(_, refs))
-        |> list.map(format_unqualified(_, False)),
+        |> list.map(format_unqualified),
     ])
   case unqualified {
     [] -> base
@@ -318,11 +320,13 @@ fn is_import_used(imp: glance.Import, refs: Refs) -> Bool {
   let qualified_used = refs.qualified |> set.contains(alias)
   // Check if any unqualified value or type is used
   let unqualified_used =
-    list.any(imp.unqualified_values, fn(u) {
+    imp.unqualified_values
+    |> list.any(fn(u) {
       let name = u.alias |> option.unwrap(u.name)
       refs.unqualified |> set.contains(name)
     })
-    || list.any(imp.unqualified_types, fn(u) {
+    || imp.unqualified_types
+    |> list.any(fn(u) {
       let name = u.alias |> option.unwrap(u.name)
       refs.unqualified |> set.contains(name)
     })
@@ -331,8 +335,8 @@ fn is_import_used(imp: glance.Import, refs: Refs) -> Bool {
 
 /// Returns True if this unqualified import name is actually referenced.
 fn is_unqualified_used(u: glance.UnqualifiedImport, refs: Refs) -> Bool {
-  let name = option.unwrap(u.alias, u.name)
-  set.contains(refs.unqualified, name)
+  let name = u.alias |> option.unwrap(u.name)
+  refs.unqualified |> set.contains(name)
 }
 
 /// The effective alias for a module import (last segment, or explicit alias).
@@ -385,14 +389,18 @@ fn skip_imports(lines: List(String)) -> List(String) {
   })
 }
 
-fn format_unqualified(u: glance.UnqualifiedImport, is_type: Bool) -> String {
-  let prefix = case is_type {
-    True -> "type "
-    False -> ""
-  }
+fn format_unqualified(u: glance.UnqualifiedImport) -> String {
   let alias = case u.alias {
     Some(a) -> " as " <> a
     None -> ""
   }
-  prefix <> u.name <> alias
+  u.name <> alias
+}
+
+fn format_unqualified_type(u: glance.UnqualifiedImport) -> String {
+  let alias = case u.alias {
+    Some(a) -> " as " <> a
+    None -> ""
+  }
+  "type " <> u.name <> alias
 }

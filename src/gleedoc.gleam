@@ -240,14 +240,12 @@ pub fn run_with(config: GleedocConfig, test_main: fn() -> Nil) -> Nil {
   // 2. Second pass (env var set): skip generation, unset the env var, and
   //    invoke `test_main` directly so the freshly-generated tests run.
   let forwarded_args = argv.load().arguments
-  run_with_inner(config, test_main, forwarded_args)
+  echo "forwarded_args: " <> forwarded_args |> string.concat
+
+  run_with_inner(config, test_main)
 }
 
-fn run_with_inner(
-  config: GleedocConfig,
-  test_main: fn() -> Nil,
-  forwarded_args: List(String),
-) -> Nil {
+fn run_with_inner(config: GleedocConfig, test_main: fn() -> Nil) -> Nil {
   case envoy.get(test_generation_running) {
     // Second pass: tests have been generated, just run them.
     Ok(_) -> {
@@ -261,22 +259,13 @@ fn run_with_inner(
         Error(snag) -> panic as snag.issue
         Ok(Nil) -> {
           let result =
-            shellout.command(
-              run: "gleam",
-              with: [
-                "test",
-                ..list.append(
-                  platform.gleam_flags(platform.current()),
-                  forwarded_args,
-                )
-              ],
-              in: ".",
-              opt: [
-                LetBeStdout,
-                LetBeStderr,
-                SetEnvironment([#(test_generation_running, "true")]),
-              ],
-            )
+            ["test", ..platform.gleam_flags()]
+            |> shellout.command(run: "gleam", with: _, in: ".", opt: [
+              LetBeStdout,
+              LetBeStderr,
+              SetEnvironment([#(test_generation_running, "true")]),
+            ])
+
           case result {
             Ok(_) -> clean_generated_tests(config)
             Error(#(status, message)) -> {
