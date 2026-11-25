@@ -332,26 +332,3 @@ fn pad_offsets(code: String, offsets: List(Int)) -> List(option.Option(Int)) {
     False -> list.append(wrapped, list.repeat(option.None, n - len))
   }
 }
-
-/// Clean up generated test files.
-pub fn clean_generated(output_dir: String) -> Result(Nil, snag.Snag) {
-  let dir = filepath.join(output_dir, "gleedoc")
-  case simplifile.read_directory(dir) {
-    Ok(files) -> {
-      files
-      |> list.filter(fn(f) { string.ends_with(f, "_gleedoc_test.gleam") })
-      |> list.each(fn(f) {
-        let path = filepath.join(dir, f)
-        let _ = simplifile.delete(path)
-        Nil
-      })
-      Ok(Nil)
-    }
-    // If the output dir doesn't exist, that's fine
-    Error(simplifile.Enoent) -> Ok(Nil)
-    Error(err) ->
-      Error(snag.new(
-        "Failed to clean generated files: " <> simplifile.describe_error(err),
-      ))
-  }
-}
