@@ -44,25 +44,25 @@ pub fn module_imports(
 ) -> Result(List(String), snag.Snag) {
   use module <- result.try(parse_module(file_path, source))
 
-  let imports =
-    module.imports
-    |> list.map(fn(def) {
-      let imp = def.definition
-      let base = "import " <> imp.module
-      let unqualified =
-        list.flatten([
-          imp.unqualified_types
-            |> list.map(format_unqualified_type),
-          imp.unqualified_values
-            |> list.map(format_unqualified),
-        ])
-      case unqualified {
-        [] -> base
-        names -> base <> ".{" <> string.join(names, ", ") <> "}"
-      }
-    })
+  let imports = module.imports |> list.map(import_to_string)
 
   Ok(imports)
+}
+
+fn import_to_string(def: glance.Definition(glance.Import)) -> String {
+  let imp = def.definition
+  let base = "import " <> imp.module
+  let unqualified_imports =
+    list.flatten([
+      imp.unqualified_types
+        |> list.map(format_unqualified_type),
+      imp.unqualified_values
+        |> list.map(format_unqualified_value),
+    ])
+  case unqualified_imports {
+    [] -> base
+    names -> base <> ".{" <> names |> string.join(", ") <> "}"
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -115,7 +115,7 @@ fn construct_import(imp: glance.Import, refs: Refs) -> String {
         |> list.map(format_unqualified_type),
       imp.unqualified_values
         |> list.filter(is_unqualified_used(_, refs))
-        |> list.map(format_unqualified),
+        |> list.map(format_unqualified_value),
     ])
   case unqualified {
     [] -> base
@@ -389,7 +389,7 @@ fn skip_imports(lines: List(String)) -> List(String) {
   })
 }
 
-fn format_unqualified(u: glance.UnqualifiedImport) -> String {
+fn format_unqualified_value(u: glance.UnqualifiedImport) -> String {
   let alias = case u.alias {
     Some(a) -> " as " <> a
     None -> ""
