@@ -1,4 +1,3 @@
-import argv
 import envoy
 import filepath
 import gleam/bool
@@ -194,7 +193,7 @@ pub fn run(config: GleedocConfig) -> Result(Nil, snag.Snag) {
     }
     blocks -> {
       // Clean old generated tests first
-      use _ <- result.try(generate.clean_generated(config.output_dir))
+      use _ <- result.try(config.output_dir |> remove_doc_tests)
 
       // Generate new test files
       let gen_config =
@@ -227,27 +226,20 @@ pub fn run(config: GleedocConfig) -> Result(Nil, snag.Snag) {
 /// }
 /// ```
 pub fn run_with(config: GleedocConfig, test_main: fn() -> Nil) -> Nil {
-  // Because `gleam test` does not pick up newly-generated test files within the
-  // same compilation, this function uses a two-pass strategy controlled by the
-  // `GLEEDOC_GENERATION_RUNNING` environment variable:
-  //
-  // 1. First pass (env var unset): generate the test files, set the env var,
-  //    then re-invoke `gleam test` via `shellout`, forwarding any CLI
-  //    arguments captured with `argv`. `gleam test` does not forward its own
-  //    `--target` and `--runtime` flags to the program, so they are derived
-  //    from the platform the first pass is running on. The original process
-  //    does not run `test_main` itself.
-  // 2. Second pass (env var set): skip generation, unset the env var, and
-  //    invoke `test_main` directly so the freshly-generated tests run.
-  let forwarded_args = argv.load().arguments
-  run_with_inner(config, test_main, forwarded_args)
+  run_with_inner(config, test_main)
 }
 
-fn run_with_inner(
-  config: GleedocConfig,
-  test_main: fn() -> Nil,
-  forwarded_args: List(String),
-) -> Nil {
+// Because `gleam test` does not pick up newly-generated test files within the
+// same compilation, this function uses a two-pass strategy controlled by the
+// `GLEEDOC_GENERATION_RUNNING` environment variable:
+// 1. First pass (env var unset): generate the test files, set the env var,
+//    then re-invoke `gleam test` via `shellout`.
+//    `gleam test` does not forward its own `--target` and `--runtime` flags
+//    to the program, so they are derived from the platform the first pass is
+//    running on. The original process does not run `test_main` itself.
+// 2. Second pass (env var set): skip generation, unset the env var, and
+//    invoke `test_main` directly so the freshly-generated tests run.
+fn run_with_inner(config: GleedocConfig, test_main: fn() -> Nil) -> Nil {
   case envoy.get(test_generation_running) {
     // Second pass: tests have been generated, just run them.
     Ok(_) -> {
@@ -260,25 +252,23 @@ fn run_with_inner(
       case run(config) {
         Error(snag) -> panic as snag.issue
         Ok(Nil) -> {
+          let command_args = ["test", ..platform.gleam_flags()]
+          let command_opts = [
+            LetBeStdout,
+            LetBeStderr,
+            SetEnvironment([#(test_generation_running, "true")]),
+          ]
           let result =
-            shellout.command(
+            command_args
+            |> shellout.command(
               run: "gleam",
-              with: [
-                "test",
-                ..list.append(
-                  platform.gleam_flags(platform.current()),
-                  forwarded_args,
-                )
-              ],
+              with: _,
               in: ".",
-              opt: [
-                LetBeStdout,
-                LetBeStderr,
-                SetEnvironment([#(test_generation_running, "true")]),
-              ],
+              opt: command_opts,
             )
+
           case result {
-            Ok(_) -> clean_generated_tests(config)
+            Ok(_) -> remove_doc_test_folder(config)
             Error(#(status, message)) -> {
               case message {
                 "" -> Nil
@@ -297,9 +287,32 @@ fn find_gleam_files(source_dir: String) -> Result(List(String), snag.Snag) {
   find_gleam_files_loop(source_dir, [])
 }
 
-/// Best-effort cleanup of generated test files after the test run.
+/// Best-effort cleanup of generated test files.
+fn remove_doc_tests(output_dir: String) -> Result(Nil, snag.Snag) {
+  let dir = filepath.join(output_dir, "gleedoc")
+  case simplifile.read_directory(dir) {
+    Ok(files) -> {
+      files
+      |> list.filter(fn(f) { f |> string.ends_with("_gleedoc_test.gleam") })
+      |> list.each(fn(f) {
+        let path = filepath.join(dir, f)
+        let _ = simplifile.delete(path)
+        Nil
+      })
+      Ok(Nil)
+    }
+    // If the output dir doesn't exist, that's fine
+    Error(simplifile.Enoent) -> Ok(Nil)
+    Error(err) ->
+      Error(snag.new(
+        "Failed to clean generated files: " <> simplifile.describe_error(err),
+      ))
+  }
+}
+
+/// Best-effort cleanup of generated test folder after the test run.
 /// When `preserve_tests` is `True`, this is a no-op.
-fn clean_generated_tests(config: GleedocConfig) -> Nil {
+fn remove_doc_test_folder(config: GleedocConfig) -> Nil {
   use <- bool.guard(when: config.preserve_tests, return: Nil)
 
   let generated_dir = config.output_dir |> filepath.join("gleedoc")

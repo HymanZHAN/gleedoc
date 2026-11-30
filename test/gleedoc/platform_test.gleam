@@ -1,23 +1,26 @@
+import gleam/list
 import gleedoc/internal/platform
 
-pub fn erlang_flags_test() {
-  assert platform.gleam_flags(platform.Erlang) == ["--target", "erlang"]
-}
-
-pub fn javascript_flags_test() {
-  assert platform.gleam_flags(platform.JavaScript(runtime: "deno"))
-    == ["--target", "javascript", "--runtime", "deno"]
-}
-
-pub fn current_matches_compile_target_test() {
-  let expected = case target() {
-    "erlang" -> platform.Erlang
-    _ -> platform.JavaScript(runtime: "nodejs")
+pub fn gleam_flags_test() {
+  case target() {
+    "erlang" -> {
+      assert platform.gleam_flags() == ["--target", "erlang"]
+    }
+    "javascript" -> {
+      let assert ["--target", "javascript", "--runtime", runtime] =
+        platform.gleam_flags()
+      assert ["deno", "bun", "nodejs"] |> list.contains(runtime)
+    }
+    _ -> panic as "unknown target"
   }
-  assert platform.current() == expected
 }
 
-@external(javascript, "../gleedoc_test_ffi.mjs", "target")
-fn target() -> String {
+@target(erlang)
+fn target() {
   "erlang"
+}
+
+@target(javascript)
+fn target() {
+  "javascript"
 }

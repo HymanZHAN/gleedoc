@@ -46,7 +46,7 @@ pub fn absolute_value(x: Int) -> Int {
 /// ```
 ///
 /// ```gleam
-/// assert power(4, 1.5) == Ok(8.0)
+/// assert power(8, 1.5) == Ok(22.627416997969522)
 /// ```
 ///
 /// ```gleam
@@ -792,7 +792,7 @@ pub fn bitwise_shift_right(x: Int, y: Int) -> Int
 /// ## Examples
 ///
 /// ```gleam
-/// let outcome = 
+/// let outcome =
 ///   range(from: 0, to: 3, with: "", run: fn(acc, i) {
 ///     acc <> to_string(i)
 ///   })
