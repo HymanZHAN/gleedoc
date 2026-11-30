@@ -6,6 +6,11 @@
 
 - Preserve --target and --runtime when re-invoking gleam test
 
+### <!-- 10 -->💼 Other
+
+- Bump version number
+- Make `argv` dev dep and update docs
+
 ### <!-- 2 -->🚜 Refactor
 
 - Internalize platform_ffi; restrict platform pub fns; general refactors
@@ -231,4 +236,3 @@
 - Rm old tests
 - Just use plain `assert`
 - Update CHANGELOG; include known issues
-
