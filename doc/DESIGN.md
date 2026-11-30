@@ -19,7 +19,6 @@ src/
 | `simplifile` | Cross-target file I/O           |
 | `snag`       | Lightweight error handling      |
 | `shellout`   | Cross-platform shell operations |
-| `argv`       | CLI arguments parsing           |
 | `envoy`      | Environment variables           |
 
 ## How other languages do it

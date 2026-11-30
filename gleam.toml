@@ -20,9 +20,9 @@ simplifile = ">= 2.0.0 and < 3.0.0"
 snag = ">= 1.0.0 and < 2.0.0"
 shellout = ">= 1.8.0 and < 2.0.0"
 envoy = ">= 1.2.0 and < 2.0.0"
-argv = ">= 1.1.0 and < 2.0.0"
 
 [dev_dependencies]
+argv = ">= 1.1.0 and < 2.0.0"
 gleeunit = ">= 1.0.0 and < 2.0.0"
 
 [javascript.deno]
