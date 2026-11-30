@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.2.0] - 2026-11-30
+
+### <!-- 1 -->🐛 Bug Fixes
+
+- Preserve --target and --runtime when re-invoking gleam test
+
+### <!-- 2 -->🚜 Refactor
+
+- Internalize platform_ffi; restrict platform pub fns; general refactors
+- Better naming and function organization
+
+### <!-- 7 -->⚙️ Miscellaneous Tasks
+
+- Add .tool-verions; update local deps
+- Dummy commit
+- Fix github workflow
+- Restore int fixture
+
 ## [1.1.0] - 2026-08-14
 
 ### <!-- 10 -->💼 Other
